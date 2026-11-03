@@ -44,7 +44,7 @@ public sealed class SessionRepository(AppDataConnection db) : ISessionRepository
             .Set(s => s.Version, s => s.Version + 1)
             .UpdateAsync(ct);
 
-    private static Session ToDomain(SessionRecord record) =>
+    private Session ToDomain(SessionRecord record) =>
         Session.Restore(
             new SessionId(record.Id),
             new UserId(record.UserId),
@@ -54,7 +54,7 @@ public sealed class SessionRepository(AppDataConnection db) : ISessionRepository
             record.RevokedAt,
             record.Version);
 
-    private static SessionRecord ToRecord(Session session, int version) => new()
+    private SessionRecord ToRecord(Session session, int version) => new()
     {
         Id = session.Id.Value,
         UserId = session.UserId.Value,

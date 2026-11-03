@@ -65,7 +65,7 @@ public sealed class GetTimesheetHandler(
             zone.Id);
     }
 
-    private static TimesheetActionsDto Actions(TimesheetParties parties, WeekStatus status, bool correctionPending, bool weekEnded)
+    private TimesheetActionsDto Actions(TimesheetParties parties, WeekStatus status, bool correctionPending, bool weekEnded)
     {
         bool editable = status is WeekStatus.NotStarted or WeekStatus.Draft;
         bool locked = status is WeekStatus.Submitted or WeekStatus.Approved;
@@ -79,7 +79,7 @@ public sealed class GetTimesheetHandler(
             DecideCorrection: parties.IsApprover && correctionPending);
     }
 
-    private static IEnumerable<UserId> PeopleIn(Timesheet? timesheet, CorrectionRequest? correction)
+    private IEnumerable<UserId> PeopleIn(Timesheet? timesheet, CorrectionRequest? correction)
     {
         if (timesheet is null)
         {
@@ -93,9 +93,9 @@ public sealed class GetTimesheetHandler(
             .Distinct();
     }
 
-    private static string Name(IReadOnlyDictionary<UserId, string> names, UserId id) => names.GetValueOrDefault(id, "?");
+    private string Name(IReadOnlyDictionary<UserId, string> names, UserId id) => names.GetValueOrDefault(id, "?");
 
-    private static TimesheetEntryDto ToDto(TimeEntry entry, DateTimeOffset now, TimeZoneInfo zone, IReadOnlyDictionary<UserId, string> names) =>
+    private TimesheetEntryDto ToDto(TimeEntry entry, DateTimeOffset now, TimeZoneInfo zone, IReadOnlyDictionary<UserId, string> names) =>
         new(
             entry.Id.Value,
             DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(entry.Start, zone).DateTime),
@@ -108,13 +108,13 @@ public sealed class GetTimesheetHandler(
             entry.PunchedStart,
             entry.PunchedEnd);
 
-    private static HistoryItemDto ToDto(TimesheetEvent item, UserId ownerId, IReadOnlyDictionary<UserId, string> names) =>
+    private HistoryItemDto ToDto(TimesheetEvent item, UserId ownerId, IReadOnlyDictionary<UserId, string> names) =>
         new(item.Kind, Name(names, item.ActorId), item.ActorId == ownerId, item.At, item.Comment, ToDto(item.Before), ToDto(item.After));
 
-    private static EntryTimesDto? ToDto(EntrySnapshot? snapshot) =>
+    private EntryTimesDto? ToDto(EntrySnapshot? snapshot) =>
         snapshot is null ? null : new(snapshot.EntryId.Value, snapshot.Start, snapshot.End, snapshot.PunchedStart, snapshot.PunchedEnd);
 
-    private static CorrectionRequestDto ToDto(CorrectionRequest request, IReadOnlyDictionary<UserId, string> names) =>
+    private CorrectionRequestDto ToDto(CorrectionRequest request, IReadOnlyDictionary<UserId, string> names) =>
         new(
             request.Id.Value, request.Status, request.Reason, request.RequestedAt,
             request.DecidedBy is { } by ? Name(names, by) : null, request.DecidedAt, request.DecisionComment);

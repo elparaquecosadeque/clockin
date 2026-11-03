@@ -125,10 +125,10 @@ public sealed class TimesheetRepository(AppDataConnection db) : ITimesheetReposi
         return ToDomain(record, entries, history);
     }
 
-    private static ConflictException ConcurrencyConflict() =>
+    private ConflictException ConcurrencyConflict() =>
         new("ConcurrencyConflict", "The timesheet was changed by someone else. Reload and try again.");
 
-    private static Timesheet ToDomain(TimesheetRecord record, IEnumerable<TimeEntryRecord> entries, IEnumerable<TimesheetHistoryRecord> history) =>
+    private Timesheet ToDomain(TimesheetRecord record, IEnumerable<TimeEntryRecord> entries, IEnumerable<TimesheetHistoryRecord> history) =>
         Timesheet.Restore(
             new TimesheetId(record.Id),
             new UserId(record.OwnerId),
@@ -142,7 +142,7 @@ public sealed class TimesheetRepository(AppDataConnection db) : ITimesheetReposi
             entries.Select(ToDomain),
             history.Select(ToDomain));
 
-    private static TimeEntry ToDomain(TimeEntryRecord record) =>
+    private TimeEntry ToDomain(TimeEntryRecord record) =>
         TimeEntry.Restore(
             new TimeEntryId(record.Id),
             record.StartedAt,
@@ -155,7 +155,7 @@ public sealed class TimesheetRepository(AppDataConnection db) : ITimesheetReposi
             record.PunchedStart,
             record.PunchedEnd);
 
-    private static TimesheetEvent ToDomain(TimesheetHistoryRecord record)
+    private TimesheetEvent ToDomain(TimesheetHistoryRecord record)
     {
         EntrySnapshot? before = record.BeforeStart is { } bs
             ? new EntrySnapshot(new TimeEntryId(record.EntryId!.Value), bs, record.BeforeEnd, record.BeforePunchedStart, record.BeforePunchedEnd)
@@ -167,7 +167,7 @@ public sealed class TimesheetRepository(AppDataConnection db) : ITimesheetReposi
             Enum.Parse<TimesheetEventKind>(record.Kind), new UserId(record.ActorId), record.At, record.Comment, before, after);
     }
 
-    private static TimesheetRecord ToRecord(Timesheet timesheet, int version) => new()
+    private TimesheetRecord ToRecord(Timesheet timesheet, int version) => new()
     {
         Id = timesheet.Id.Value,
         OwnerId = timesheet.OwnerId.Value,
@@ -180,7 +180,7 @@ public sealed class TimesheetRepository(AppDataConnection db) : ITimesheetReposi
         ReturnComment = timesheet.ReturnComment,
     };
 
-    private static TimeEntryRecord ToRecord(TimeEntry entry, Timesheet timesheet) => new()
+    private TimeEntryRecord ToRecord(TimeEntry entry, Timesheet timesheet) => new()
     {
         Id = entry.Id.Value,
         TimesheetId = timesheet.Id.Value,
@@ -199,7 +199,7 @@ public sealed class TimesheetRepository(AppDataConnection db) : ITimesheetReposi
         PunchedEnd = entry.PunchedEnd,
     };
 
-    private static TimesheetHistoryRecord ToRecord(TimesheetEvent item, TimesheetId timesheetId, int position) => new()
+    private TimesheetHistoryRecord ToRecord(TimesheetEvent item, TimesheetId timesheetId, int position) => new()
     {
         TimesheetId = timesheetId.Value,
         Position = position,

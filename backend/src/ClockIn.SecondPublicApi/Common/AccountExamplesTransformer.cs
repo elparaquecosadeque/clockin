@@ -68,10 +68,10 @@ public sealed partial class AccountExamplesTransformer(
         SetExamples(document, "/api/v1/users", creations);
     }
 
-    private static OpenApiExample Example(string summary, object value) =>
+    private OpenApiExample Example(string summary, object value) =>
         new() { Summary = summary, Value = JsonSerializer.SerializeToNode(value) };
 
-    private static void SetExamples(OpenApiDocument document, string route, Dictionary<string, IOpenApiExample> examples)
+    private void SetExamples(OpenApiDocument document, string route, Dictionary<string, IOpenApiExample> examples)
     {
         OpenApiOperation operation = document.Paths[route].Operations!.Values.Single();
         foreach (OpenApiMediaType media in operation.RequestBody!.Content!.Values)

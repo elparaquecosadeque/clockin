@@ -43,7 +43,7 @@ public sealed partial class ExceptionHandler(IProblemDetailsService problemDetai
         });
     }
 
-    private static ProblemDetails Problem(int status, string title, string? detail, string? code = null)
+    private ProblemDetails Problem(int status, string title, string? detail, string? code = null)
     {
         var problem = new ProblemDetails { Status = status, Title = title, Detail = detail };
         if (code is not null)
@@ -57,6 +57,6 @@ public sealed partial class ExceptionHandler(IProblemDetailsService problemDetai
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception")]
     private static partial void LogUnhandled(ILogger logger, Exception exception);
 
-    private static string ToCamelCase(string name) =>
+    private string ToCamelCase(string name) =>
         string.IsNullOrEmpty(name) ? name : char.ToLowerInvariant(name[0]) + name[1..];
 }

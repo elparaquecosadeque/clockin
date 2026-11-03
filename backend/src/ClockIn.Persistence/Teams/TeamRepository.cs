@@ -56,10 +56,10 @@ public sealed class TeamRepository(AppDataConnection db) : ITeamRepository
         }
     }
 
-    private static Team ToDomain(TeamRecord record) =>
+    private Team ToDomain(TeamRecord record) =>
         Team.Restore(new TeamId(record.Id), record.Name, new UserId(record.SupervisorId), record.IsArchived, record.Version);
 
-    private static TeamRecord ToRecord(Team team, int version) => new()
+    private TeamRecord ToRecord(Team team, int version) => new()
     {
         Id = team.Id.Value,
         Name = team.Name,

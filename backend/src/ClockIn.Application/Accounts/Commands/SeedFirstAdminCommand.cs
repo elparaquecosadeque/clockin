@@ -27,7 +27,7 @@ public sealed class SeedFirstAdminHandler(
         audit.FirstAdminLinkIssued(admin.Email, link.Token);
     }
 
-    private static User NewAdmin(string? email) =>
+    private User NewAdmin(string? email) =>
         string.IsNullOrWhiteSpace(email)
             ? throw new InvalidOperationException("No admin exists and the 'FirstAdmin:Email' setting is empty. Set it in the deploy config.")
             : User.Create(new Email(email), "Admin", Role.Admin);

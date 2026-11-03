@@ -39,9 +39,9 @@ public sealed class GetClockStatusHandler(
             zone.Id);
     }
 
-    private static DateOnly CompanyDay(DateTimeOffset instant, TimeZoneInfo zone) =>
+    private DateOnly CompanyDay(DateTimeOffset instant, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
 
-    private static long ClosedSeconds(IEnumerable<TimeEntry> entries) =>
+    private long ClosedSeconds(IEnumerable<TimeEntry> entries) =>
         (long)entries.Sum(e => e.Duration?.TotalSeconds ?? 0);
 }

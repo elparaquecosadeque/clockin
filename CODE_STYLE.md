@@ -219,6 +219,7 @@ Each configuration block goes in a named private method. Both hosts (`Api`, `Pub
 - **Validation** runs before the handler: mediator middleware in the SPA API, explicit validator calls in PublicApi ([ADR 0010](docs/adr/0010-development-public-api-with-direct-handlers.md)). A failure becomes a 400 with field errors. Handlers assume valid input.
 - **Command handlers** load aggregates through repositories, call domain methods and save. **Query handlers** use reads that project straight into results and may skip the domain.
 - Static helpers and extensions only use what they are given; they never take a dependency just to pass it on. Logic that several handlers share and that needs dependencies is a sealed, scoped service injected into them (`TimesheetAccess`), and a handler injects a repository only when it calls it itself ([ADR 0008](docs/adr/0008-shared-handler-logic-in-injected-services.md)).
+- Helpers used only inside an instance class are private instance methods, never `private static`. `static` is kept only where C# requires it or callers outside one instance use it: static classes (`*Helper`, `*Extensions`, `*Module`, …), methods called from static members (`Main`, static factories), methods used inside a linq2db query, and source-generated methods ([ADR 0013](docs/adr/0013-private-helpers-are-instance-methods.md)).
 - In the SPA API, cross-cutting concerns (validation, transactions, logging) are mediator middleware in `Application/Common/Middleware/`, never repeated inside handlers.
 
 ```csharp

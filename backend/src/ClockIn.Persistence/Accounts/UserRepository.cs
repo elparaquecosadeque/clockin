@@ -81,7 +81,7 @@ public sealed class UserRepository(AppDataConnection db) : IUserRepository
         }
     }
 
-    private static User ToDomain(UserRecord record) =>
+    private User ToDomain(UserRecord record) =>
         User.Restore(
             new UserId(record.Id),
             new Email(record.Email),
@@ -99,7 +99,7 @@ public sealed class UserRepository(AppDataConnection db) : IUserRepository
             record.TimeFormat,
             record.Version);
 
-    private static UserRecord ToRecord(User user, int version) => new()
+    private UserRecord ToRecord(User user, int version) => new()
     {
         Id = user.Id.Value,
         Email = user.Email.Value,

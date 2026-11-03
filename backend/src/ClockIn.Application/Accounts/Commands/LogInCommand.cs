@@ -73,5 +73,5 @@ public sealed class LogInHandler(
     }
 
     /// <summary>The email comes from an anonymous caller: line breaks in it would forge entries in a text log.</summary>
-    private static string OneLine(string text) => string.Concat(text.Select(c => char.IsControl(c) ? '?' : c));
+    private string OneLine(string text) => string.Concat(text.Select(c => char.IsControl(c) ? '?' : c));
 }

@@ -128,7 +128,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
         await db.GetTable<DemoSeedRecord>().DeleteAsync(ct);
     }
 
-    private static Company Build(string passwordHash, DateTimeOffset now, TimeZoneInfo zone)
+    private Company Build(string passwordHash, DateTimeOffset now, TimeZoneInfo zone)
     {
         var company = new Company();
         Dictionary<string, Guid> userIds = People.ToDictionary(p => p.Name, _ => Guid.CreateVersion7());
@@ -160,7 +160,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
         return company;
     }
 
-    private static void AddTime(Company company, Person person, Guid userId, Reviewer reviewer, int ipSuffix, Timeline timeline)
+    private void AddTime(Company company, Person person, Guid userId, Reviewer reviewer, int ipSuffix, Timeline timeline)
     {
         // Small personal offsets, so not everyone punches on the same minute.
         int offset = (ipSuffix * 7 % 21) - 10;
@@ -268,7 +268,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
     private const string CorrectionFrom = "Jon";
     private const string CorrectionReason = "I stayed late on Thursday for the audit and only logged until five.";
 
-    private static IEnumerable<Entry> Today(Person person, Timeline timeline)
+    private IEnumerable<Entry> Today(Person person, Timeline timeline)
     {
         DateTimeOffset now = timeline.Now;
         return person.Today switch
@@ -283,7 +283,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
         };
     }
 
-    private static IEnumerable<Entry> Workday(Person person, DateOnly day, DateOnly week, int offset, Timeline timeline)
+    private IEnumerable<Entry> Workday(Person person, DateOnly day, DateOnly week, int offset, Timeline timeline)
     {
         bool lastWeek = week == timeline.Weeks[1];
 
@@ -303,7 +303,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
     }
 
     /// <summary>Two weeks ago is approved; last week waits in the approvers' queues; this week is open.</summary>
-    private static TimesheetStatus StatusOf(Person person, DateOnly week, Timeline timeline)
+    private TimesheetStatus StatusOf(Person person, DateOnly week, Timeline timeline)
     {
         if (week == timeline.Weeks[0])
         {
@@ -324,7 +324,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
         };
     }
 
-    private static UserRecord UserRecordFor(Person person, Guid id, string passwordHash, DateTimeOffset now) => new()
+    private UserRecord UserRecordFor(Person person, Guid id, string passwordHash, DateTimeOffset now) => new()
     {
         Id = id,
         Email = person.Email,
@@ -343,7 +343,7 @@ public sealed class DemoSeed(AppDataConnection db, TimeProvider time) : IDemoDat
         Version = 1,
     };
 
-    private static TeamRecord TeamRecordFor(Guid id, string name, Guid supervisorId, bool archived) => new()
+    private TeamRecord TeamRecordFor(Guid id, string name, Guid supervisorId, bool archived) => new()
     {
         Id = id,
         Name = name,

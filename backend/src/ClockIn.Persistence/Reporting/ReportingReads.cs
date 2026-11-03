@@ -180,5 +180,6 @@ public sealed class ReportingReads(AppDataConnection db) : IReportingReads
 
     [Sql.Expression(ProviderName.PostgreSQL, "CAST(TRUNC(EXTRACT(EPOCH FROM ({1} - {0}))) AS bigint)", ServerSideOnly = true)]
     [Sql.Expression(ProviderName.SQLite, "CAST(ROUND((julianday({1}) - julianday({0})) * 86400000) / 1000 AS INTEGER)", ServerSideOnly = true)]
+    // Static on purpose: it runs inside a linq2db query, which cannot capture this instance (ADR 0013).
     private static long DurationSeconds(DateTimeOffset start, DateTimeOffset end) => (long)(end - start).TotalSeconds;
 }

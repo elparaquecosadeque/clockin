@@ -55,7 +55,7 @@ public sealed class CorrectionRequestRepository(AppDataConnection db) : ICorrect
         }
     }
 
-    private static CorrectionRequest? ToDomain(CorrectionRequestRecord? record) =>
+    private CorrectionRequest? ToDomain(CorrectionRequestRecord? record) =>
         record is null
             ? null
             : CorrectionRequest.Restore(
@@ -70,7 +70,7 @@ public sealed class CorrectionRequestRepository(AppDataConnection db) : ICorrect
                 record.DecisionComment,
                 record.Version);
 
-    private static CorrectionRequestRecord ToRecord(CorrectionRequest request) => new()
+    private CorrectionRequestRecord ToRecord(CorrectionRequest request) => new()
     {
         Id = request.Id.Value,
         TimesheetId = request.TimesheetId.Value,

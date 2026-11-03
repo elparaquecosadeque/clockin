@@ -38,11 +38,12 @@ dotnet_naming_symbols.async_methods.required_modifiers = async
 dotnet_naming_style.ends_in_async.required_suffix = Async
 dotnet_naming_style.ends_in_async.capitalization = pascal_case
 
+# Private helpers of instance classes stay instance methods (ADR 0013)
+dotnet_diagnostic.CA1822.severity = none
 
 # Tests: method names are Behavior_when_condition (CODE_STYLE.md)
 [backend/tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
-dotnet_diagnostic.CA1822.severity = none
 dotnet_naming_rule.async_methods_end_in_async.severity = none
 
 # Migrations: class names are M<yyyyMMddHHmm>_<Description> (CODE_STYLE.md)
