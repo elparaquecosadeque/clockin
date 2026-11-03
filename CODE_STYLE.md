@@ -128,7 +128,7 @@ Organize by feature first and, within each feature, by kind of piece.
 
 - **Results/**: everything a command or query returns (`*Dto`, `*Result`, `*Row`, `*Payload`), plus enums that exist only within those results.
 - **Interfaces/**: interfaces are **never** declared next to their implementation or next to their consumers. Feature interfaces go in `<Feature>/Interfaces/`; cross-cutting ones in `Common/Interfaces/`.
-- Anything that is not a command, query, event handler, result, interface or mapping goes in the feature's root folder.
+- Anything that is not a command, query, result, interface or mapping goes in the feature's root folder.
 - Names don't change to match the folder: a `*Dto` in `Results/` is still called `*Dto`.
 - Types that exist only for one class (e.g. a private projection row) are nested as `private` inside that class.
 - Cross-cutting code goes in `Common/` within each layer, with the same subfolders where applicable.
@@ -166,9 +166,9 @@ Each configuration block goes in a named private method. Both hosts (`Api`, `Pub
 
 ## Responsibilities by layer
 
-- **Domain**: aggregates, entities, value objects, domain events and business rules. No dependencies on persistence, infrastructure or frameworks (the guard-clause library is the only allowed package).
-- **Application**: use cases (commands, queries, event handlers), validation, results, mappings, and the ports (interfaces) the use cases need. It knows nothing about the database engine or HTTP.
-- **Persistence**: the only layer that talks to the database. Implements repositories and reads, and owns table records, migrations, seed data, transactions and domain-event dispatch.
+- **Domain**: aggregates, entities, value objects and business rules. No dependencies on persistence, infrastructure or frameworks (the guard-clause library is the only allowed package).
+- **Application**: use cases (commands, queries), validation, results, mappings, and the ports (interfaces) the use cases need. It knows nothing about the database engine or HTTP.
+- **Persistence**: the only layer that talks to the database. Implements repositories and reads, and owns table records, migrations, seed data and transactions.
 - **Infrastructure**: implementations of every other port (email, file storage, external APIs, token signing, …).
 - **Api / PublicApi**: thin controllers that only translate HTTP ↔ command/query, plus host setup. No business rules.
 - `*Module.cs` files only register dependencies.
@@ -181,7 +181,7 @@ Each configuration block goes in a named private method. Both hosts (`Api`, `Pub
 - Created through static factory methods (`Order.Create(...)`) or constructors that leave the aggregate valid.
 - **One repository per aggregate root.** Entities inside an aggregate (`OrderLine`) are reached only through their root.
 - Aggregates reference other aggregates **by ID only**, never by object reference.
-- **One aggregate is changed per transaction.** Effects on other aggregates happen through domain events.
+- **A command may change related aggregates in one transaction; use an outbox when a reaction crosses a process or system boundary** ([ADR 0012](docs/adr/0012-change-related-aggregates-in-one-transaction.md)). Each aggregate still changes only through its own methods.
 - Aggregate roots carry a `Version` for optimistic concurrency.
 
 ### Value objects
@@ -194,12 +194,6 @@ Each configuration block goes in a named private method. Both hosts (`Api`, `Pub
 - Every aggregate root and entity has its own ID type: `public readonly record struct OrderId(Guid Value)`.
 - IDs are **Guid v7** (`Guid.CreateVersion7()`), generated in the domain, never by the database. `Guid.NewGuid()` is banned.
 - Each ID type exposes a factory (`OrderId.New()`) so callers never build GUIDs themselves.
-
-### Domain events
-
-- Raised inside aggregate methods (`AddDomainEvent(new OrderPlaced(Id))`) and collected by the aggregate.
-- Named in past tense, as immutable records in `<Feature>/Events/`.
-- Dispatched **inline, in the same transaction** as the change (see [Domain event dispatch](#domain-event-dispatch)).
 
 ### Guard clauses
 
@@ -251,13 +245,6 @@ public sealed class CreateOrderHandler(IOrderRepository ordersRepository)
 }
 ```
 
-## Domain event dispatch
-
-- The unit of work collects domain events from the aggregates saved in the current command.
-- After saving and **before committing**, it dispatches each event directly to registered application subscribers. Event handlers run inside the same transaction in both hosts: either everything succeeds or nothing is saved ([ADR 0010](docs/adr/0010-development-public-api-with-direct-handlers.md)).
-- Event handlers live in `Application/<Feature>/EventHandlers/`, one per file, named `<Reaction>On<Event>Handler` (`SendConfirmationOnOrderPlacedHandler`).
-- Events sent to **other systems** (integration events, outbox) are out of scope for the baseline and need an ADR.
-
 ## Error handling
 
 Handlers and the domain **throw** specific exceptions. One exception-handling middleware (`IExceptionHandler`), shared by both hosts, turns them into RFC 9457 `ProblemDetails`. Controllers never catch exceptions.
@@ -301,7 +288,7 @@ No mapping libraries. Mapping is plain C# that you can step through in the debug
 
 ### Transactions and concurrency
 
-- **One transaction per transactional command**, opened and committed by mediator middleware (SPA API) or the MVC filter (development PublicApi, [ADR 0010](docs/adr/0010-development-public-api-with-direct-handlers.md)); it also covers domain-event dispatch. Queries run without transactions.
+- **One transaction per transactional command**, opened and committed by mediator middleware (SPA API) or the MVC filter (development PublicApi, [ADR 0010](docs/adr/0010-development-public-api-with-direct-handlers.md)). Queries run without transactions.
 - **Optimistic concurrency:** saving an aggregate checks and increments its `Version`. A mismatch throws `ConflictException` → 409.
 
 ### Time
@@ -417,8 +404,8 @@ Write the failing test first, make it pass with the simplest code, then refactor
 
 | Project | Covers | Doubles |
 |---|---|---|
-| `Domain.Tests` | Aggregate and value-object invariants, domain events raised | None; pure code |
-| `Application.Tests` | One test class per use case (handler, validator, event handler). **This is the main TDD loop.** | Ports substituted |
+| `Domain.Tests` | Aggregate and value-object invariants | None; pure code |
+| `Application.Tests` | One test class per use case (handler, validator). **This is the main TDD loop.** | Ports substituted |
 | `Api.Tests` / `PublicApi.Tests` | Integration through HTTP with `WebApplicationFactory<Program>` and a real database: happy path, auth, error mapping, a few per feature | None for the database |
 | `Architecture.Tests` | Project dependency rules, folder and naming conventions | — |
 

@@ -5,7 +5,7 @@ using FluentValidation;
 
 namespace ClockIn.Application.Timesheets.Commands;
 
-/// <summary>Reopens the timesheet to Draft, through CorrectionRequestAccepted in the same transaction.</summary>
+/// <summary>Reopens the timesheet to Draft in the same transaction.</summary>
 public sealed record AcceptCorrectionCommand(Guid RequestId, string? Comment) : ITransactional;
 
 public sealed class AcceptCorrectionValidator : AbstractValidator<AcceptCorrectionCommand>
@@ -18,13 +18,18 @@ public sealed class AcceptCorrectionValidator : AbstractValidator<AcceptCorrecti
 public sealed class AcceptCorrectionHandler(
     ICurrentUser currentUser,
     TimesheetAccess timesheetAccess,
+    ITimesheetRepository timesheetsRepository,
     ICorrectionRequestRepository correctionsRepository,
     TimeProvider time)
 {
     public async Task HandleAsync(AcceptCorrectionCommand command, CancellationToken ct)
     {
         CorrectionRequest request = await timesheetAccess.ForApproverAsync(correctionsRepository, command.RequestId, ct);
-        request.Accept(currentUser.Id, command.Comment, time.GetUtcNow());
+        Timesheet timesheet = await timesheetsRepository.GetAsync(request.TimesheetId.Value, ct);
+        DateTimeOffset now = time.GetUtcNow();
+        request.Accept(currentUser.Id, command.Comment, now);
+        timesheet.ReopenForCorrection(currentUser.Id, request.DecisionComment, now);
         await correctionsRepository.SaveOrUpdateAsync(request, ct);
+        await timesheetsRepository.SaveOrUpdateAsync(timesheet, ct);
     }
 }

@@ -17,13 +17,18 @@ public sealed class DeclineCorrectionValidator : AbstractValidator<DeclineCorrec
 public sealed class DeclineCorrectionHandler(
     ICurrentUser currentUser,
     TimesheetAccess timesheetAccess,
+    ITimesheetRepository timesheetsRepository,
     ICorrectionRequestRepository correctionsRepository,
     TimeProvider time)
 {
     public async Task HandleAsync(DeclineCorrectionCommand command, CancellationToken ct)
     {
         CorrectionRequest request = await timesheetAccess.ForApproverAsync(correctionsRepository, command.RequestId, ct);
-        request.Decline(currentUser.Id, command.Comment, time.GetUtcNow());
+        Timesheet timesheet = await timesheetsRepository.GetAsync(request.TimesheetId.Value, ct);
+        DateTimeOffset now = time.GetUtcNow();
+        request.Decline(currentUser.Id, command.Comment, now);
+        timesheet.RecordCorrectionDeclined(currentUser.Id, request.DecisionComment!, now);
         await correctionsRepository.SaveOrUpdateAsync(request, ct);
+        await timesheetsRepository.SaveOrUpdateAsync(timesheet, ct);
     }
 }

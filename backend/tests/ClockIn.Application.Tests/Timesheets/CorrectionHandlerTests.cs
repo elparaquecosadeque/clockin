@@ -1,14 +1,14 @@
 using AwesomeAssertions;
 using ClockIn.Application.Common.Exceptions;
 using ClockIn.Application.Timesheets.Commands;
-using ClockIn.Application.Timesheets.EventHandlers;
 using ClockIn.Domain.Accounts;
+using ClockIn.Domain.Common;
 using ClockIn.Domain.Timesheets;
 using NSubstitute;
 
 namespace ClockIn.Application.Tests.Timesheets;
 
-/// <summary>request, accept and decline correction features, plus the timesheet side through their events.</summary>
+/// <summary>request, accept and decline correction features: the request and its timesheet change in one transaction.</summary>
 public sealed class CorrectionHandlerTests
 {
     private static readonly Week LastWeek = TimesheetWorld.WeekOf(2026, 10, 19);
@@ -24,6 +24,19 @@ public sealed class CorrectionHandlerTests
 
         await _world.CorrectionsRepository.Received(1).SaveOrUpdateAsync(
             Arg.Is<CorrectionRequest>(r => r.TimesheetId == week.Id && r.Status == CorrectionStatus.Pending), Arg.Any<CancellationToken>());
+        week.History[^1].Kind.Should().Be(TimesheetEventKind.CorrectionRequested);
+        await _world.TimesheetsRepository.Received(1).SaveOrUpdateAsync(week, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Rejects_a_request_on_a_draft_before_saving_anything()
+    {
+        Timesheet week = _world.Week(_world.Eve, LastWeek);
+
+        var act = () => Request(week);
+
+        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("TimesheetIsEditable");
+        await _world.CorrectionsRepository.DidNotReceive().SaveOrUpdateAsync(Arg.Any<CorrectionRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -57,7 +70,24 @@ public sealed class CorrectionHandlerTests
         await Accept(request, "go ahead");
 
         request.Status.Should().Be(CorrectionStatus.Accepted);
-        request.DomainEvents[^1].Should().BeOfType<CorrectionRequestAccepted>();
+        week.Status.Should().Be(TimesheetStatus.Draft);
+        week.History[^1].Kind.Should().Be(TimesheetEventKind.Reopened);
+        await _world.TimesheetsRepository.Received(1).SaveOrUpdateAsync(week, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Declines_and_records_it_in_the_timesheet_history()
+    {
+        Timesheet week = _world.Week(_world.Eve, LastWeek, TimesheetStatus.Approved);
+        CorrectionRequest request = _world.PendingRequest(week);
+        _world.SignIn(_world.Sam);
+
+        await Decline(request, "already paid");
+
+        request.Status.Should().Be(CorrectionStatus.Declined);
+        week.Status.Should().Be(TimesheetStatus.Approved);
+        week.History[^1].Kind.Should().Be(TimesheetEventKind.CorrectionDeclined);
+        await _world.TimesheetsRepository.Received(1).SaveOrUpdateAsync(week, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -72,40 +102,10 @@ public sealed class CorrectionHandlerTests
         _world.SignIn(Person(actor));
 
         var accept = () => Accept(request, null);
-        var decline = () => new DeclineCorrectionHandler(_world.CurrentUser, _world.TimesheetAccess, _world.CorrectionsRepository, _world.Clock)
-            .HandleAsync(new DeclineCorrectionCommand(request.Id.Value, "no"), CancellationToken.None);
+        var decline = () => Decline(request, "no");
 
         await accept.Should().ThrowAsync<ForbiddenException>();
         await decline.Should().ThrowAsync<ForbiddenException>();
-    }
-
-    [Fact]
-    public async Task Reopens_the_timesheet_when_the_request_is_accepted()
-    {
-        Timesheet week = _world.Week(_world.Eve, LastWeek, TimesheetStatus.Approved);
-
-        await new ReopenTimesheetOnCorrectionRequestAcceptedHandler(_world.TimesheetsRepository).HandleAsync(
-            new CorrectionRequestAccepted(CorrectionRequestId.New(), week.Id, _world.Sam.Id, "go ahead", _world.Clock.GetUtcNow()),
-            CancellationToken.None);
-
-        week.Status.Should().Be(TimesheetStatus.Draft);
-        week.History[^1].Kind.Should().Be(TimesheetEventKind.Reopened);
-        await _world.TimesheetsRepository.Received(1).SaveOrUpdateAsync(week, Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Records_requests_and_declines_in_the_timesheet_history()
-    {
-        Timesheet week = _world.Week(_world.Eve, LastWeek, TimesheetStatus.Approved);
-        DateTimeOffset now = _world.Clock.GetUtcNow();
-
-        await new RecordRequestOnCorrectionRequestedHandler(_world.TimesheetsRepository).HandleAsync(
-            new CorrectionRequested(CorrectionRequestId.New(), week.Id, _world.Eve.Id, "missing shift", now), CancellationToken.None);
-        await new RecordDeclineOnCorrectionRequestDeclinedHandler(_world.TimesheetsRepository).HandleAsync(
-            new CorrectionRequestDeclined(CorrectionRequestId.New(), week.Id, _world.Sam.Id, "already paid", now), CancellationToken.None);
-
-        week.History.Select(h => h.Kind).Should().EndWith([TimesheetEventKind.CorrectionRequested, TimesheetEventKind.CorrectionDeclined]);
-        week.Status.Should().Be(TimesheetStatus.Approved);
     }
 
     private User Person(string name) => name switch
@@ -121,6 +121,10 @@ public sealed class CorrectionHandlerTests
             .HandleAsync(new RequestCorrectionCommand(week.Id.Value, "Wednesday shift is missing"), CancellationToken.None);
 
     private Task Accept(CorrectionRequest request, string? comment) =>
-        new AcceptCorrectionHandler(_world.CurrentUser, _world.TimesheetAccess, _world.CorrectionsRepository, _world.Clock)
+        new AcceptCorrectionHandler(_world.CurrentUser, _world.TimesheetAccess, _world.TimesheetsRepository, _world.CorrectionsRepository, _world.Clock)
             .HandleAsync(new AcceptCorrectionCommand(request.Id.Value, comment), CancellationToken.None);
+
+    private Task Decline(CorrectionRequest request, string comment) =>
+        new DeclineCorrectionHandler(_world.CurrentUser, _world.TimesheetAccess, _world.TimesheetsRepository, _world.CorrectionsRepository, _world.Clock)
+            .HandleAsync(new DeclineCorrectionCommand(request.Id.Value, comment), CancellationToken.None);
 }

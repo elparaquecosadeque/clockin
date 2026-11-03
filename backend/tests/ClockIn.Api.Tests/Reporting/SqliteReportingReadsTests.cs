@@ -37,7 +37,7 @@ public sealed class SqliteReportingReadsTests
         sheet.Submit(owner.Id, now, TimeZoneInfo.Utc);
         await new TimesheetRepository(db).SaveOrUpdateAsync(sheet, ct);
         var request = CorrectionRequest.Create(sheet.Id, owner.Id, "Missing shift", now);
-        await new CorrectionRequestRepository(db, new PendingDomainEvents()).SaveOrUpdateAsync(request, ct);
+        await new CorrectionRequestRepository(db).SaveOrUpdateAsync(request, ct);
         var reads = new ReportingReads(db);
 
         ReviewQueueDto queue = await reads.ReviewQueueAsync([owner.Id.Value], 1, 1, now, ct);

@@ -8,7 +8,7 @@ using LinqToDB.Async;
 
 namespace ClockIn.Persistence.Timesheets;
 
-public sealed class CorrectionRequestRepository(AppDataConnection db, PendingDomainEvents events) : ICorrectionRequestRepository
+public sealed class CorrectionRequestRepository(AppDataConnection db) : ICorrectionRequestRepository
 {
     private const string Pending = nameof(CorrectionStatus.Pending);
 
@@ -53,8 +53,6 @@ public sealed class CorrectionRequestRepository(AppDataConnection db, PendingDom
                 throw new ConflictException("ConcurrencyConflict", "The request was changed by someone else. Reload and try again.");
             }
         }
-
-        events.CollectFrom(request);
     }
 
     private static CorrectionRequest? ToDomain(CorrectionRequestRecord? record) =>

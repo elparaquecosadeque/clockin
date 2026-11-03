@@ -63,6 +63,6 @@ All are domain constants, not configuration.
 | `User` | role, status, team, credentials, preferences | Team membership is a `TeamId`. |
 | `Team` | name, supervisor, archived flag | |
 | `Timesheet` | its entries and its history | Entries live inside, because whether they can change depends on the timesheet's status. |
-| `CorrectionRequest` | status, reason, decision | Accepting raises `CorrectionRequestAccepted`; a handler reopens the timesheet in the same transaction. |
+| `CorrectionRequest` | status, reason, decision | Accepting reopens the timesheet in the same transaction ([ADR 0012](adr/0012-change-related-aggregates-in-one-transaction.md)). |
 
 Rules that span aggregates are checked by the handler and protected against concurrent requests: one open entry per user by a database constraint (a unique partial index on open entries), and no overlaps across a week boundary by a per-user lock that entry writes take before reading the neighbouring weeks.

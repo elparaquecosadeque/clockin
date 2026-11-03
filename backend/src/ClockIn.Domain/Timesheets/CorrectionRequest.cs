@@ -4,10 +4,8 @@ using ClockIn.Domain.Common;
 namespace ClockIn.Domain.Timesheets;
 
 /// <summary>An owner's ask to reopen a locked timesheet. At most one is pending per timesheet (database constraint).</summary>
-public sealed class CorrectionRequest : IRaisesDomainEvents
+public sealed class CorrectionRequest
 {
-    private readonly List<IDomainEvent> _events = [];
-
     private CorrectionRequest(CorrectionRequestId id, TimesheetId timesheetId, UserId ownerId, string reason, DateTimeOffset requestedAt)
     {
         Id = id;
@@ -38,14 +36,8 @@ public sealed class CorrectionRequest : IRaisesDomainEvents
     /// <summary>0 until first saved; the repository checks and bumps it on every save.</summary>
     public int Version { get; private init; }
 
-    public IReadOnlyList<IDomainEvent> DomainEvents => _events;
-
-    public static CorrectionRequest Create(TimesheetId timesheetId, UserId ownerId, string reason, DateTimeOffset now)
-    {
-        var request = new CorrectionRequest(CorrectionRequestId.New(), timesheetId, ownerId, reason.Trim(), now);
-        request._events.Add(new CorrectionRequested(request.Id, timesheetId, ownerId, request.Reason, now));
-        return request;
-    }
+    public static CorrectionRequest Create(TimesheetId timesheetId, UserId ownerId, string reason, DateTimeOffset now) =>
+        new(CorrectionRequestId.New(), timesheetId, ownerId, reason.Trim(), now);
 
     /// <summary>Rebuilds a saved request. For repositories only; it checks no rules.</summary>
     public static CorrectionRequest Restore(
@@ -60,20 +52,11 @@ public sealed class CorrectionRequest : IRaisesDomainEvents
             Version = version,
         };
 
-    /// <remarks>The timesheet reopens in the same transaction, through <see cref="CorrectionRequestAccepted"/>.</remarks>
-    public void Accept(UserId approver, string? comment, DateTimeOffset now)
-    {
+    public void Accept(UserId approver, string? comment, DateTimeOffset now) =>
         Decide(CorrectionStatus.Accepted, approver, string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(), now);
-        _events.Add(new CorrectionRequestAccepted(Id, TimesheetId, approver, DecisionComment, now));
-    }
 
-    public void Decline(UserId approver, string comment, DateTimeOffset now)
-    {
+    public void Decline(UserId approver, string comment, DateTimeOffset now) =>
         Decide(CorrectionStatus.Declined, approver, comment.Trim(), now);
-        _events.Add(new CorrectionRequestDeclined(Id, TimesheetId, approver, DecisionComment!, now));
-    }
-
-    public void ClearDomainEvents() => _events.Clear();
 
     private void Decide(CorrectionStatus status, UserId approver, string? comment, DateTimeOffset now)
     {

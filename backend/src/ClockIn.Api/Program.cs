@@ -101,25 +101,12 @@ public sealed class Program
     {
         services.AddPersistence(configuration).AddInfrastructure();
         services.AddScoped<TimesheetAccess>();
-        AddDomainEventSubscribers(services);
-    }
-
-    /// <summary>Plain registrations, so the mediator builds them in the command's scope and unit of work.</summary>
-    private static void AddDomainEventSubscribers(IServiceCollection services)
-    {
-        foreach (Type type in typeof(IDomainEventSubscriber).Assembly.GetTypes()
-            .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IDomainEventSubscriber))))
-        {
-            services.AddScoped(typeof(IDomainEventSubscriber), type);
-        }
     }
 
     private static void AddMediator(IServiceCollection services) =>
         services.AddWolverine(opts =>
         {
             opts.Discovery.IncludeAssembly(typeof(NotFoundException).Assembly);
-            // Subscribers run inside the unit of work, not as mediator messages.
-            opts.Discovery.CustomizeHandlerDiscovery(query => query.Excludes.Implements<IDomainEventSubscriber>());
             opts.Durability.Mode = DurabilityMode.MediatorOnly;
             opts.UseFluentValidation();
             opts.Policies.AddMiddleware(typeof(TransactionMiddleware), chain => chain.MessageType.IsAssignableTo(typeof(ITransactional)));

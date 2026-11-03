@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ClockIn.Application.Accounts.Commands;
-using ClockIn.Application.Common.Interfaces;
 using ClockIn.Application.Demo.Interfaces;
 using ClockIn.Application.Timesheets;
 using ClockIn.Application.Timesheets.Commands;
@@ -77,11 +76,6 @@ public sealed class Program
         services.AddScoped<SubmitTimesheetHandler>();
         services.AddScoped<SubmitTimesheetValidator>();
         services.AddScoped<TransactionFilter>();
-        foreach (Type type in typeof(IDomainEventSubscriber).Assembly.GetTypes()
-            .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IDomainEventSubscriber))))
-        {
-            services.AddScoped(typeof(IDomainEventSubscriber), type);
-        }
     }
 
     private static void AddAuth(IServiceCollection services) =>

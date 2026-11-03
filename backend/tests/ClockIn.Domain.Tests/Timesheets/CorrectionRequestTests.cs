@@ -43,18 +43,6 @@ public sealed class CorrectionRequestTests
     }
 
     [Fact]
-    public void Raises_an_event_for_each_step_so_the_timesheet_follows_in_the_same_transaction()
-    {
-        _request.Accept(_sam, " go ahead ", Now);
-
-        _request.DomainEvents.Should().HaveCount(2);
-        _request.DomainEvents[0].Should().BeOfType<CorrectionRequested>();
-        _request.DomainEvents[1].Should().Be(new CorrectionRequestAccepted(_request.Id, _request.TimesheetId, _sam, "go ahead", Now));
-        _request.ClearDomainEvents();
-        _request.DomainEvents.Should().BeEmpty();
-    }
-
-    [Fact]
     public void Decides_only_once()
     {
         _request.Accept(_sam, null, Now);

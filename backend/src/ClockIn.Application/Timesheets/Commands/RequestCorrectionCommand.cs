@@ -31,9 +31,11 @@ public sealed class RequestCorrectionHandler(
             throw new ConflictException("CorrectionRequestAlreadyPending", "A correction request on this week is already waiting.");
         }
 
-        // The timesheet records it, and rejects a Draft, through CorrectionRequested in this transaction.
-        var request = CorrectionRequest.Create(timesheet.Id, timesheet.OwnerId, command.Reason, time.GetUtcNow());
+        DateTimeOffset now = time.GetUtcNow();
+        var request = CorrectionRequest.Create(timesheet.Id, timesheet.OwnerId, command.Reason, now);
+        timesheet.RecordCorrectionRequested(timesheet.OwnerId, request.Reason, now);
         await correctionsRepository.SaveOrUpdateAsync(request, ct);
+        await timesheetsRepository.SaveOrUpdateAsync(timesheet, ct);
         return request.Id.Value;
     }
 }
